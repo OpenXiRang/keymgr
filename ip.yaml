@@ -1,0 +1,57 @@
+name: keymgr
+version: 0.1.0
+spec: '0.3'
+kind: ip
+lang: bsv
+identity:
+  slug: keymgr-xirang-bsv
+  display_name: Root-of-Trust Key Manager
+  summary: Monotone key lifecycle manager with DICE/key derivation slots and irreversible disable/zeroize sideload protection.
+  category: security
+  subcategories:
+  - keymgr
+  - rot
+  ip_family: keymgr
+  integration_profile:
+  - apb4-slave
+  maturity: simulated
+contract:
+  version: 1
+  ctrl:
+    shape: flat
+    aw: 8
+    dw: 32
+  irq:
+  - name: irq
+    kind: level
+params:
+  slots:
+    type: int
+    default: 4
+    range: [2, 8]
+features:
+  dice:
+    type: bool
+    default: true
+    desc: Include DICE salt and sw_binding mix in derivation
+test:
+  unused:
+  - cmd_wr
+  - cmd_wr_val
+  extra:
+  - slots: 2
+    dice: false
+  - slots: 8
+    dice: true
+emit:
+- kind: bsv
+  package: Keymgr
+  module: mkKeymgr
+  config_type: KeymgrCfg
+  interface: KeymgrIfc
+  ctrl: regs
+- kind: verilog-flat
+  bus: apb4
+deps:
+  hwcore: ^0.1
+  amba: ^0.1
