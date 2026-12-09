@@ -2,7 +2,9 @@ name: keymgr
 version: 0.1.0
 spec: '0.3'
 kind: ip
-lang: bsv
+lang:
+- bsv
+- bh
 identity:
   slug: keymgr-xirang-bsv
   display_name: Root-of-Trust Key Manager

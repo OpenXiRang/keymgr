@@ -1,0 +1,20 @@
+package DiceKdf(
+  rotMix,
+  diceAdvanceIn,
+  diceDeriveIn
+) where
+
+rotMix :: Bit 32 -> Bit 32 -> Bit 3 -> Bit 32
+rotMix a b st =
+  let x :: Bit 32 = a ^ b ^ ((0x15A24B0 :: Bit 29) ++ st)
+      r :: Bit 32 = x[18:0] ++ x[31:19]
+  in (r ^ (x >> 7)) + 0x9E3779B9
+
+diceAdvanceIn :: Bool -> Bit 32 -> Bit 32 -> Bit 32
+diceAdvanceIn dice salt swBind =
+  if dice then salt ^ swBind else 0
+
+diceDeriveIn :: Bool -> Bit 32 -> Bit 32 -> Bit 32 -> Bit 32
+diceDeriveIn dice salt swBind slotSel =
+  let base :: Bit 32 = if dice then salt ^ swBind else salt
+  in base ^ slotSel

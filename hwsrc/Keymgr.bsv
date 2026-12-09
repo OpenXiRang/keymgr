@@ -4,6 +4,7 @@ import Vector::*;
 import ConfigReg::*;
 import RegIf::*;
 import KeymgrRegs::*;
+import DiceKdf::*;
 
 typedef struct {
   Bool dice;
@@ -13,12 +14,6 @@ interface KeymgrIfc#(numeric type aw, numeric type dw, numeric type slots);
   interface RegIf#(aw, dw) regs;
   (* always_ready *) method Bool irq;
 endinterface
-
-function Bit#(32) rotMix(Bit#(32) a, Bit#(32) b, Bit#(3) st);
-  Bit#(32) x = a ^ b ^ { 29'h15A2_4B0, st };
-  Bit#(32) r = { x[18:0], x[31:19] };
-  return (r ^ (x >> 7)) + 32'h9E37_79B9;
-endfunction
 
 module mkKeymgr#(KeymgrCfg cfg)(KeymgrIfc#(aw, dw, slots))
     provisos (Mul#(TDiv#(dw, 8), 8, dw), Add#(_a, 8, aw), Add#(_w0, 32, dw));
@@ -60,14 +55,14 @@ module mkKeymgr#(KeymgrCfg cfg)(KeymgrIfc#(aw, dw, slots))
       if (!disabledR) begin
         if (c == 8'h1) begin
           if (stateR < 3'd4) begin
-            Bit#(32) diceIn = cfg.dice ? (r.salt ^ r.sw_bind) : 32'h0;
+            Bit#(32) diceIn = diceAdvanceIn(cfg.dice, r.salt, r.sw_bind);
             rootKeyR <= rotMix(rootKeyR, diceIn, stateR + 1);
             stateR   <= stateR + 1;
           end
           doneR <= True;
         end else if (c == 8'h2 && stateR != 0 && stateR < 3'd5) begin
-          Bit#(32) diceIn = cfg.dice ? (r.salt ^ r.sw_bind) : r.salt;
-          Bit#(32) drv = rotMix(rootKeyR, diceIn ^ r.slot_sel, stateR);
+          Bit#(32) diceIn = diceDeriveIn(cfg.dice, r.salt, r.sw_bind, r.slot_sel);
+          Bit#(32) drv = rotMix(rootKeyR, diceIn, stateR);
           for (Integer i = 0; i < nSlots; i = i + 1)
             if (r.slot_sel == fromInteger(i)) keySlots[i] <= drv;
           doneR <= True;
